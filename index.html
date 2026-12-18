@@ -1,0 +1,2346 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>氣體轉運與雙循環大冒險</title>
+  <style>
+    /* ==================== 高飽和卡通色彩與大字體基礎設定 ==================== */
+    :root {
+      --sky: #00B4FF;
+      --sky-dark: #0284C7;
+      --mint: #10B981;
+      --mint-dark: #047857;
+      --coral: #FF5C77;
+      --coral-dark: #BE123C;
+      --amber: #FFC933;
+      --amber-dark: #D97706;
+      --purple: #8B5CF6;
+      --purple-dark: #6D28D9;
+      --cream: #FFFDF7;
+      --ink: #0F172A;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      font-size: 20px;
+    }
+
+    body {
+      font-family: 'PingFang HK', 'Noto Sans TC', 'Microsoft JhengHei', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(180deg, #CCF2FF 0%, #ECFEFF 50%, #FEF3C7 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ==================== 3D 立體大按鈕 ==================== */
+    .btn-3d {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font-family: inherit;
+      font-weight: 900;
+      border: 3px solid rgba(255, 255, 255, 0.75);
+      border-radius: 1.1rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+      text-align: center;
+      line-height: 1.2;
+    }
+    .btn-3d:hover:not(:disabled) { filter: brightness(1.06); }
+    .btn-3d:active:not(:disabled) { transform: translateY(4px); }
+    .btn-3d:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-coral { background: linear-gradient(180deg, #FF758F, #FF4D6D); color: #fff; border-bottom: 6px solid var(--coral-dark); box-shadow: 0 5px 12px rgba(190,18,60,0.28); }
+    .btn-sky { background: linear-gradient(180deg, #38BDF8, #00B4FF); color: #fff; border-bottom: 6px solid var(--sky-dark); box-shadow: 0 5px 12px rgba(2,132,199,0.28); }
+    .btn-amber { background: linear-gradient(180deg, #FDE047, #FFC933); color: var(--ink); border-bottom: 6px solid var(--amber-dark); box-shadow: 0 5px 12px rgba(217,119,6,0.28); }
+    .btn-mint { background: linear-gradient(180deg, #34D399, #10B981); color: #fff; border-bottom: 6px solid var(--mint-dark); box-shadow: 0 5px 12px rgba(4,120,87,0.28); }
+    .btn-purple { background: linear-gradient(180deg, #A78BFA, #8B5CF6); color: #fff; border-bottom: 6px solid var(--purple-dark); box-shadow: 0 5px 12px rgba(109,40,217,0.28); }
+    .btn-rose-glow { background: linear-gradient(180deg, #FB7185, #E11D48); color: #fff; border-bottom: 6px solid #881337; box-shadow: 0 0 0 3px #FDE047, 0 6px 14px rgba(225,29,72,0.35); }
+
+    /* ==================== 動畫 ==================== */
+    @keyframes popIn {
+      0% { transform: scale(0.82); opacity: 0; }
+      75% { transform: scale(1.02); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .anim-pop { animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .anim-shake { animation: shake 0.35s ease-in-out; }
+
+    /* ==================== 畫面切換（主畫面 vs 遊戲畫面） ==================== */
+    .screen {
+      display: none;
+      width: 100%;
+    }
+    .screen.active {
+      display: block;
+    }
+
+    /* ==================== 1. 主畫面（靜態 HTML 按鈕，100% 可見可按） ==================== */
+    #menuScreen {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #FF758F 0%, #FFC933 52%, #00B4FF 100%);
+      padding: 12px 0 24px;
+    }
+    .menu-container {
+      width: 96vw;
+      max-width: 1480px;
+      margin: 0 auto;
+      background: var(--cream);
+      border: 7px solid var(--coral);
+      border-radius: 2rem;
+      padding: 1rem 1.4rem 1.3rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .menu-top-controls {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .menu-ctrl-btn {
+      padding: 0.4rem 0.9rem;
+      font-size: 0.95rem;
+      border-bottom-width: 4px;
+    }
+
+    /* 主畫面跑步喘氣封面畫布（嚴格控制高度，絕不擠出按鈕） */
+    .menu-runner-wrap {
+      width: 100%;
+      height: clamp(200px, 34vh, 310px);
+      background: linear-gradient(180deg, #38BDF8 0%, #E0F2FE 58%, #4ADE80 58%, #FB7185 72%);
+      border: 6px solid var(--sky);
+      border-radius: 1.5rem;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 8px 20px rgba(2, 132, 199, 0.2);
+    }
+    #menuRunnerCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 0.85rem 1.2rem;
+      font-size: clamp(1.35rem, 2vw, 1.65rem);
+      border-radius: 1.4rem;
+      border-bottom-width: 7px;
+    }
+
+    .jump-box {
+      background: #FFF1F2;
+      border: 4px solid #FECDD3;
+      border-radius: 1.4rem;
+      padding: 0.75rem 0.95rem;
+    }
+    .jump-title {
+      font-weight: 900;
+      color: #BE123C;
+      font-size: 1.05rem;
+      text-align: center;
+      margin-bottom: 0.55rem;
+    }
+    .jump-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.65rem;
+    }
+    @media (max-width: 960px) {
+      .jump-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .menu-container { padding: 0.8rem; }
+      .jump-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .jump-btn {
+      padding: 0.7rem 0.5rem;
+      font-size: clamp(0.95rem, 1.2vw, 1.1rem);
+      border-radius: 1.1rem;
+      border-bottom-width: 5px;
+    }
+    .jump-btn.span-2 {
+      grid-column: span 2;
+    }
+
+    /* ==================== 2. 遊戲內頂部常駐導覽列 ==================== */
+    .top-bar {
+      background: linear-gradient(90deg, #FF5C77 0%, #FF9F43 50%, #00B4FF 100%);
+      border-bottom: 5px solid var(--coral-dark);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .top-bar-inner {
+      width: 96vw;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0.45rem 0.6rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .nav-btn {
+      padding: 0.4rem 0.85rem;
+      font-size: 0.95rem;
+      border-bottom-width: 4px;
+    }
+    .progress-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+    .pill {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      border: 3px solid #fff;
+      background: rgba(255, 255, 255, 0.35);
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .pill:hover { transform: scale(1.1); }
+    .pill.active { background: #FACC15; color: var(--ink); transform: scale(1.14); box-shadow: 0 0 0 3px rgba(255,255,255,0.8); }
+    .pill.done { background: #10B981; color: #fff; }
+
+    /* ==================== 遊戲主容器 ==================== */
+    .game-shell {
+      width: 96vw;
+      max-width: 1480px;
+      margin: 12px auto 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .header-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+    .mascot-card {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #fff;
+      padding: 0.35rem 0.85rem;
+      border-radius: 1.3rem;
+      border: 4px solid var(--coral);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+      flex-shrink: 0;
+    }
+    .mascot-icon {
+      width: 2.9rem;
+      height: 2.9rem;
+    }
+    .stage-badge {
+      display: inline-block;
+      background: var(--coral);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+    }
+    .stage-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--ink);
+      margin-top: 0.08rem;
+    }
+
+    .prompt-bubble {
+      flex: 1;
+      min-width: 260px;
+      background: var(--cream);
+      border: 4px solid var(--sky);
+      border-radius: 1.3rem;
+      padding: 0.6rem 1rem;
+      box-shadow: 0 4px 12px rgba(0, 180, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .prompt-text {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+    .substep-tag {
+      display: none;
+      background: var(--purple);
+      color: #fff;
+      font-size: 0.88rem;
+      font-weight: 900;
+      padding: 0.2rem 0.7rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .substep-tag.show { display: inline-block; }
+
+    /* ==================== 中央 HiDPI Canvas 互動舞台 ==================== */
+    .stage-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: clamp(360px, 54vh, 540px);
+      background: #fff;
+      border: 6px solid var(--sky);
+      border-radius: 1.6rem;
+      box-shadow: 0 8px 22px rgba(2, 132, 199, 0.16);
+      overflow: hidden;
+    }
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    .circ-status-bar {
+      position: absolute;
+      top: 0.55rem;
+      left: 0.7rem;
+      right: 0.7rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 12;
+      gap: 0.5rem;
+    }
+    .circ-status-bar.show { display: flex; }
+    .circ-pill {
+      padding: 0.25rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 900;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+      color: #fff;
+    }
+    .circ-pill.pulmonary { background: #6366F1; }
+    .circ-pill.systemic { background: #EF4444; }
+    .circ-pill.deoxy { background: #4C1D95; }
+    .circ-pill.oxy { background: #DC2626; }
+
+    .float-toast {
+      position: absolute;
+      top: 0.75rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FEF3C7;
+      color: #92400E;
+      border: 4px solid #F59E0B;
+      border-radius: 999px;
+      padding: 0.3rem 1.15rem;
+      font-size: 1.1rem;
+      font-weight: 900;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+      display: none;
+      pointer-events: none;
+      z-index: 15;
+      white-space: nowrap;
+    }
+    .float-toast.show { display: block; animation: popIn 0.2s ease; }
+    .float-toast.ok { background: #D1FAE5; color: #065F46; border-color: #10B981; }
+
+    .success-banner {
+      position: absolute;
+      inset: 0;
+      background: rgba(16, 185, 129, 0.22);
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .success-banner.show { display: flex; }
+    .success-banner-pill {
+      background: #10B981;
+      color: #fff;
+      border: 6px solid #fff;
+      border-radius: 2rem;
+      padding: 0.7rem 2rem;
+      font-size: 2rem;
+      font-weight: 900;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+      animation: popIn 0.28s ease;
+    }
+
+    /* ==================== 底部互動選項區（關卡 3 & 4） ==================== */
+    .inline-choices {
+      display: none;
+      background: var(--cream);
+      border: 5px solid var(--amber);
+      border-radius: 1.5rem;
+      padding: 0.8rem;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+    }
+    .inline-choices.show { display: block; animation: popIn 0.25s ease; }
+    .inline-q {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--ink);
+      margin-bottom: 0.65rem;
+    }
+    .inline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+    .inline-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .inline-grid.cols-1 { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; }
+    @media (max-width: 560px) {
+      .inline-grid, .inline-grid.cols-2 { grid-template-columns: 1fr; }
+    }
+    .inline-card {
+      padding: 0.78rem 0.9rem;
+      font-size: 1.18rem;
+      border-radius: 1.2rem;
+      border-bottom-width: 6px;
+    }
+
+    /* ==================== 第 7 關：中英詞彙配對 ==================== */
+    .vocab-arena {
+      display: none;
+      background: var(--cream);
+      border: 6px solid var(--purple);
+      border-radius: 1.7rem;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 10px 26px rgba(109, 40, 217, 0.18);
+    }
+    .vocab-arena.show { display: block; animation: popIn 0.3s ease; }
+    .vocab-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .vocab-title { font-size: 1.35rem; font-weight: 900; color: var(--purple-dark); }
+    .vocab-badge {
+      background: #EDE9FE;
+      color: var(--purple-dark);
+      border: 3px solid var(--purple);
+      border-radius: 999px;
+      padding: 0.2rem 0.85rem;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+    .vocab-board {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.6rem 3rem;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .vocab-board { gap: 0.7rem 1rem; }
+    }
+    #vocabSvg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .vocab-col {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      z-index: 10;
+    }
+    .vocab-card {
+      padding: 0.75rem 0.9rem;
+      font-size: 1.15rem;
+      border-radius: 1.15rem;
+      border-bottom-width: 5px;
+      width: 100%;
+    }
+    .vocab-card.selected {
+      box-shadow: 0 0 0 5px #FACC15, 0 8px 18px rgba(0, 0, 0, 0.2);
+      transform: scale(1.03);
+    }
+    .vocab-card.matched {
+      background: linear-gradient(180deg, #34D399, #10B981) !important;
+      border-bottom-color: var(--mint-dark) !important;
+      color: #fff !important;
+      opacity: 0.95;
+    }
+
+    /* ==================== 彈窗（問答 / 通關，關閉時絕不遮擋點擊） ==================== */
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      padding: 0.8rem;
+      overflow-y: auto;
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(4px);
+    }
+    .modal-mask.show {
+      display: flex;
+      pointer-events: auto;
+    }
+    .modal-card {
+      background: var(--cream);
+      border: 6px solid var(--amber);
+      border-radius: 2rem;
+      max-width: 760px;
+      width: 100%;
+      padding: 1.3rem 1.5rem;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.3);
+      text-align: center;
+      margin: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+    .quiz-q {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: var(--ink);
+      background: #FEF3C7;
+      border: 4px solid #FDE047;
+      border-radius: 1.3rem;
+      padding: 0.85rem 1rem;
+    }
+    .quiz-opts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .quiz-opt {
+      justify-content: flex-start;
+      padding: 0.78rem 1rem;
+      font-size: 1.15rem;
+      border-radius: 1.2rem;
+    }
+    .quiz-letter {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quiz-fb {
+      display: none;
+      padding: 0.7rem 1rem;
+      border-radius: 1.1rem;
+      font-size: 1.1rem;
+      font-weight: 900;
+    }
+    .quiz-fb.show { display: block; }
+    .quiz-fb.ok { background: #D1FAE5; color: #065F46; border: 3px solid #10B981; }
+    .quiz-fb.warn { background: #FEE2E2; color: #991B1B; border: 3px solid #F87171; }
+
+    .victory-top {
+      background: linear-gradient(135deg, #FDE047, #FB923C, #FF5C77);
+      color: #fff;
+      border-radius: 1.4rem;
+      padding: 0.9rem;
+      border: 4px solid #fff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
+    }
+    .summary-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.55rem;
+    }
+    @media (max-width: 560px) {
+      .summary-row { grid-template-columns: repeat(2, 1fr); }
+    }
+    .summary-chip {
+      background: #F0F9FF;
+      border: 3px solid #BAE6FD;
+      border-radius: 1rem;
+      padding: 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== 1. 主畫面（靜態 HTML 按鈕，絕無空白風險） ==================== -->
+  <div id="menuScreen" class="screen active">
+    <div class="menu-container anim-pop">
+      <!-- 頂部音效與語音開關 -->
+      <div class="menu-top-controls">
+        <button id="menuSoundBtn" class="btn-3d btn-amber menu-ctrl-btn" onclick="toggleSound()">🔊 音效：開</button>
+        <button id="menuVoiceBtn" class="btn-3d btn-sky menu-ctrl-btn" onclick="toggleVoice()">🗣️ 語音：開</button>
+      </div>
+
+      <!-- 60fps 動畫卡通跑步喘氣封面（無標題、無循環圖） -->
+      <div class="menu-runner-wrap">
+        <canvas id="menuRunnerCanvas"></canvas>
+      </div>
+
+      <!-- 超大開始冒險按鈕 -->
+      <button class="btn-3d btn-coral start-btn" onclick="startStage(1)">🚀 開始冒險（第 1 關出發）</button>
+
+      <!-- 第 1 至 第 7 關直達按鈕 -->
+      <div class="jump-box">
+        <div class="jump-title">🎯 選擇關卡直達</div>
+        <div class="jump-grid">
+          <button class="btn-3d btn-sky jump-btn" onclick="startStage(1)">1. 吸氣入氣囊</button>
+          <button class="btn-3d btn-mint jump-btn" onclick="startStage(2)">2. 氣囊薄水膜</button>
+          <button class="btn-3d btn-coral jump-btn" onclick="startStage(3)">3. 細胞擴散</button>
+          <button class="btn-3d btn-purple jump-btn" onclick="startStage(4)">4. CO₂ 運輸</button>
+          <button class="btn-3d btn-amber jump-btn" onclick="startStage(5)">5. 呼氣路徑</button>
+          <button class="btn-3d btn-rose-glow jump-btn span-2" onclick="startStage(6)">❤️ 6. 肺循環與體循環</button>
+          <button class="btn-3d btn-purple jump-btn" onclick="startStage(7)">7. 詞彙配對</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 遊戲主畫面 ==================== -->
+  <div id="gameScreen" class="screen">
+    <!-- 頂部常駐大按鈕列 -->
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <button class="btn-3d btn-amber nav-btn" onclick="openMainMenu()">🏠 返回主畫面</button>
+        <div class="progress-pills">
+          <button id="pill-1" class="pill" onclick="startStage(1)">1</button>
+          <button id="pill-2" class="pill" onclick="startStage(2)">2</button>
+          <button id="pill-3" class="pill" onclick="startStage(3)">3</button>
+          <button id="pill-4" class="pill" onclick="startStage(4)">4</button>
+          <button id="pill-5" class="pill" onclick="startStage(5)">5</button>
+          <button id="pill-6" class="pill" onclick="startStage(6)">6</button>
+          <button id="pill-7" class="pill" onclick="startStage(7)">7</button>
+        </div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+          <button id="soundBtn" class="btn-3d btn-mint nav-btn" onclick="toggleSound()">🔊 音效</button>
+          <button id="voiceBtn" class="btn-3d btn-sky nav-btn" onclick="toggleVoice()">🗣️ 語音</button>
+          <button class="btn-3d btn-coral nav-btn" onclick="startStage(stage)">🔄 重置本關</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="game-shell">
+      <!-- 吉祥物紅血球仔 ＋ 大字短句氣泡 -->
+      <section class="header-strip">
+        <div class="mascot-card">
+          <div id="mascotBox" class="mascot-icon"></div>
+          <div>
+            <span id="stageBadge" class="stage-badge">第 1 關</span>
+            <div id="stageTitle" class="stage-title">吸氣入氣囊</div>
+          </div>
+        </div>
+        <div class="prompt-bubble">
+          <div id="promptText" class="prompt-text">沿虛線拖 O₂ 到氣囊！</div>
+          <span id="substepTag" class="substep-tag">進度 0/3</span>
+        </div>
+      </section>
+
+      <!-- 第 1–6 關 Canvas 互動舞台 -->
+      <section id="canvasSection" class="stage-canvas-wrap">
+        <canvas id="gameCanvas"></canvas>
+        <div id="circStatusBar" class="circ-status-bar">
+          <span id="circLoopPill" class="circ-pill pulmonary">🫁 肺循環</span>
+          <span id="circBloodPill" class="circ-pill deoxy">缺氧血（暗紅）</span>
+        </div>
+        <div id="floatToast" class="float-toast">請沿虛線移動！</div>
+        <div id="successBanner" class="success-banner">
+          <div class="success-banner-pill">✅ 正確！</div>
+        </div>
+      </section>
+
+      <!-- 第 3、4 關內嵌選擇題 -->
+      <section id="inlineChoices" class="inline-choices">
+        <div id="inlineQuestion" class="inline-q">請選擇正確答案</div>
+        <div id="inlineGrid" class="inline-grid"></div>
+      </section>
+
+      <!-- 第 7 關：中英詞彙配對（10 題，2 回合 × 5 對） -->
+      <section id="vocabArena" class="vocab-arena">
+        <div class="vocab-header">
+          <div class="vocab-title">🔤 中英詞彙配對</div>
+          <div style="display:flex; gap:0.5rem;">
+            <span id="vocabRoundBadge" class="vocab-badge">回合 1 / 2</span>
+            <span id="vocabCountBadge" class="vocab-badge">已配對 0 / 5</span>
+          </div>
+        </div>
+        <div id="vocabBoard" class="vocab-board">
+          <svg id="vocabSvg"></svg>
+          <div id="vocabLeft" class="vocab-col"></div>
+          <div id="vocabRight" class="vocab-col"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== 3. 過關小問答彈窗（每關 2 題） ==================== -->
+  <div id="quizModal" class="modal-mask">
+    <div class="modal-card anim-pop">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <span style="font-size:1.3rem; font-weight:900; color:#D97706;">🌟 過關小問答</span>
+        <div style="display:flex; align-items:center; gap:0.55rem;">
+          <span id="quizCounter" class="stage-badge" style="font-size:0.95rem; padding:0.25rem 0.75rem;">1 / 2</span>
+          <button class="btn-3d btn-amber nav-btn" onclick="openMainMenu()">🏠 返回主畫面</button>
+        </div>
+      </div>
+      <div id="quizQText" class="quiz-q"></div>
+      <div id="quizOpts" class="quiz-opts"></div>
+      <div id="quizFb" class="quiz-fb"></div>
+      <button id="quizNextBtn" class="btn-3d btn-mint" style="width:100%; padding:0.8rem; font-size:1.2rem; display:none;" onclick="nextQuizStep()">下一題 ➡️</button>
+    </div>
+  </div>
+
+  <!-- ==================== 4. 通關紀念卡彈窗 ==================== -->
+  <div id="victoryModal" class="modal-mask">
+    <div class="modal-card anim-pop">
+      <div class="victory-top">
+        <div style="font-size:2.3rem;">🏆⭐⭐⭐🏆</div>
+        <h2 style="font-size:1.55rem; font-weight:900;">氣體轉運與循環小博士</h2>
+      </div>
+      <div style="font-size:1.15rem; font-weight:900; color:#047857;">完成全部 6 關 ＋ 10 題中英詞彙配對！</div>
+      <div class="summary-row">
+        <div class="summary-chip">🫁 1. 吸氣路徑</div>
+        <div class="summary-chip">💧 2. 水膜擴散</div>
+        <div class="summary-chip">🔴 3. 氧合血紅蛋白</div>
+        <div class="summary-chip">🧪 4. HCO₃⁻ 運輸</div>
+        <div class="summary-chip">🌬️ 5. 呼氣路徑</div>
+        <div class="summary-chip">❤️ 6. 肺與體循環</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem;">
+        <button class="btn-3d btn-sky" style="padding:0.85rem; font-size:1.15rem;" onclick="startStage(1)">🔄 再玩一次</button>
+        <button class="btn-3d btn-amber" style="padding:0.85rem; font-size:1.15rem;" onclick="openMainMenu()">🏠 返回主畫面</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <script>
+    'use strict';
+
+    // -------------------- 1. Web Audio API 音效 ＋ 粵語語音 --------------------
+    let soundOn = true;
+    let voiceOn = true;
+    let audioCtx = null;
+
+    function getAC() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function syncAudioButtons() {
+      const mS = document.getElementById('menuSoundBtn');
+      const mV = document.getElementById('menuVoiceBtn');
+      const gS = document.getElementById('soundBtn');
+      const gV = document.getElementById('voiceBtn');
+      if (mS) mS.textContent = soundOn ? '🔊 音效：開' : '🔇 音效：關';
+      if (mV) mV.textContent = voiceOn ? '🗣️ 語音：開' : '🤫 語音：關';
+      if (gS) gS.textContent = soundOn ? '🔊 音效' : '🔇 靜音';
+      if (gV) gV.textContent = voiceOn ? '🗣️ 語音' : '🤫 關語音';
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      syncAudioButtons();
+      if (soundOn) playPop();
+    }
+
+    function toggleVoice() {
+      voiceOn = !voiceOn;
+      syncAudioButtons();
+      if (!voiceOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speak(text) {
+      if (!voiceOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const clean = text
+          .replace(/O₂/g, '氧氣')
+          .replace(/CO₂/g, '二氧化碳')
+          .replace(/HCO₃⁻/g, '碳酸氫鹽離子')
+          .replace(/H⁺/g, '氫離子');
+        const u = new SpeechSynthesisUtterance(clean);
+        u.lang = 'zh-HK';
+        u.rate = 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function playPop() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(480, c.currentTime);
+      o.frequency.exponentialRampToValueAtTime(920, c.currentTime + 0.08);
+      g.gain.setValueAtTime(0.18, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.09);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.1);
+    }
+
+    function playSplash() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      [340, 520, 760].forEach((f, i) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine';
+        const t = c.currentTime + i * 0.04;
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * 1.4, t + 0.09);
+        g.gain.setValueAtTime(0.15, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.1);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.11);
+      });
+    }
+
+    function playBoing() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(240, c.currentTime);
+      o.frequency.exponentialRampToValueAtTime(110, c.currentTime + 0.22);
+      g.gain.setValueAtTime(0.22, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.24);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.25);
+    }
+
+    function playWhoosh() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(520, c.currentTime);
+      o.frequency.exponentialRampToValueAtTime(180, c.currentTime + 0.35);
+      g.gain.setValueAtTime(0.18, c.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, c.currentTime + 0.38);
+      o.connect(g); g.connect(c.destination);
+      o.start(); o.stop(c.currentTime + 0.4);
+    }
+
+    function playChime() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      [523, 659, 784, 1046].forEach((f, i) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle';
+        const t = c.currentTime + i * 0.07;
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.18, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.22);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + 0.24);
+      });
+    }
+
+    function playFanfare() {
+      if (!soundOn) return;
+      const c = getAC(); if (!c) return;
+      [{ f: 523, t: 0, d: 0.14 }, { f: 659, t: 0.14, d: 0.14 }, { f: 784, t: 0.28, d: 0.14 }, { f: 1046, t: 0.42, d: 0.45 }].forEach(n => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'triangle';
+        const t = c.currentTime + n.t;
+        o.frequency.setValueAtTime(n.f, t);
+        g.gain.setValueAtTime(0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + n.d);
+        o.connect(g); g.connect(c.destination);
+        o.start(t); o.stop(t + n.d + 0.03);
+      });
+    }
+
+    // -------------------- 2. 吉祥物「紅血球仔」SVG --------------------
+    function setMascot(mood = 'happy') {
+      const eyes = mood === 'cheer'
+        ? `<path d="M40 64 Q46 56 52 64" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+           <path d="M68 64 Q74 56 80 64" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>`
+        : `<circle cx="46" cy="63" r="5" fill="#0F172A"/><circle cx="74" cy="63" r="5" fill="#0F172A"/>
+           <circle cx="44" cy="61" r="1.8" fill="#fff"/><circle cx="72" cy="61" r="1.8" fill="#fff"/>`;
+      const mouth = mood === 'surprised'
+        ? `<circle cx="60" cy="79" r="6" fill="#7F1D1D" stroke="#0F172A" stroke-width="2.5"/>`
+        : `<path d="M49 74 Q60 85 71 74" fill="none" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>`;
+      document.getElementById('mascotBox').innerHTML = `<svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+        <circle cx="60" cy="66" r="40" fill="#FF4D6D" stroke="#fff" stroke-width="4"/>
+        <circle cx="60" cy="66" r="24" fill="#FF85A1" opacity="0.55"/>
+        <path d="M32 37 Q60 12 88 37 Z" fill="#00B4FF" stroke="#0284C7" stroke-width="3"/>
+        <rect x="28" y="34" width="64" height="8" rx="4" fill="#FFC933" stroke="#D97706" stroke-width="2.5"/>
+        ${eyes}${mouth}
+      </svg>`;
+    }
+
+    // -------------------- 3. 問答題庫（每關 2 題）＆ 第 7 關 10 對中英詞彙 --------------------
+    const QUIZZES = {
+      1: [
+        { q: '吸氣時，氧氣經氣管到達哪裏？', opts: [{ t: '氣囊', ok: true }, { t: '胃部', ok: false }, { t: '心臟', ok: false }], exp: '空氣經氣管與支氣管進入氣囊！' },
+        { q: '吸入的空氣中，哪種氣體用作呼吸作用？', opts: [{ t: '氧氣', ok: true }, { t: '氮氣', ok: false }, { t: '氦氣', ok: false }], exp: '身體細胞需要氧氣進行呼吸作用！' }
+      ],
+      2: [
+        { q: '氧氣擴散前，會先溶於氣囊表面的甚麼？', opts: [{ t: '薄水膜', ok: true }, { t: '脂肪', ok: false }, { t: '骨骼', ok: false }], exp: '氣囊表面的薄水膜可讓氧氣溶解！' },
+        { q: '氧氣從氣囊擴散進入甚麼血管？', opts: [{ t: '微血管', ok: true }, { t: '大動脈', ok: false }, { t: '淋巴管', ok: false }], exp: '氣囊外緊貼微血管，方便氣體擴散！' }
+      ],
+      3: [
+        { q: '氧與血紅蛋白結合會形成甚麼？', opts: [{ t: '氧合血紅蛋白', ok: true }, { t: '碳酸氫鹽離子', ok: false }, { t: '脫氧血紅蛋白', ok: false }], exp: '氧與血紅蛋白結合形成鮮紅的氧合血紅蛋白！' },
+        { q: '臨近低氧的身體細胞時，氧合血紅蛋白會怎樣？', opts: [{ t: '分解成血紅蛋白和氧', ok: true }, { t: '變成二氧化碳', ok: false }, { t: '永遠不分解', ok: false }], exp: '在低氧處會分解並釋出氧氣給身體細胞！' }
+      ],
+      4: [
+        { q: '二氧化碳在紅血球內與甚麼反應成碳酸氫鹽離子？', opts: [{ t: '水', ok: true }, { t: '氧氣', ok: false }, { t: '澱粉', ok: false }], exp: 'CO₂ 在紅血球內與水反應變成碳酸氫鹽離子！' },
+        { q: '碳酸氫鹽離子主要由血液哪部分運送？', opts: [{ t: '血漿', ok: true }, { t: '紅血球', ok: false }, { t: '血小板', ok: false }], exp: '碳酸氫鹽離子離開紅血球，由血漿運送！' }
+      ],
+      5: [
+        { q: '二氧化碳最後由氣囊經哪裏呼出體外？', opts: [{ t: '氣管', ok: true }, { t: '食道', ok: false }, { t: '靜脈', ok: false }], exp: 'CO₂ 由氣囊經支氣管及氣管呼出體外！' },
+        { q: '檢驗呼出氣體中的二氧化碳，碳酸氫鹽指示劑會變甚麼色？', opts: [{ t: '黃色', ok: true }, { t: '紫色', ok: false }, { t: '無色', ok: false }], exp: '二氧化碳會令紅色碳酸氫鹽指示劑變黃！' }
+      ],
+      6: [
+        { q: '「肺循環」把血液從右心室送到哪裏吸取氧氣？', opts: [{ t: '肺部', ok: true }, { t: '胃部', ok: false }, { t: '皮膚', ok: false }], exp: '肺循環把缺氧血送往肺部變成含氧血！' },
+        { q: '「體循環」把含氧血從左心室送到哪裏？', opts: [{ t: '身體細胞', ok: true }, { t: '右心房', ok: false }, { t: '氣管', ok: false }], exp: '體循環經主動脈把含氧血送到全身細胞！' }
+      ]
+    };
+
+    const VOCAB_ROUNDS = [
+      [
+        { id: 'v1', zh: '氣管', en: 'Trachea' },
+        { id: 'v2', zh: '氣囊', en: 'Air sac' },
+        { id: 'v3', zh: '微血管', en: 'Capillary' },
+        { id: 'v4', zh: '擴散', en: 'Diffusion' },
+        { id: 'v5', zh: '紅血球', en: 'Red blood cell' }
+      ],
+      [
+        { id: 'v6', zh: '氧合血紅蛋白', en: 'Oxyhaemoglobin' },
+        { id: 'v7', zh: '碳酸氫鹽離子', en: 'Hydrogencarbonate ion' },
+        { id: 'v8', zh: '血漿', en: 'Plasma' },
+        { id: 'v9', zh: '肺循環', en: 'Pulmonary circulation' },
+        { id: 'v10', zh: '體循環', en: 'Systemic circulation' }
+      ]
+    ];
+
+    // -------------------- 4. 狀態變數與 Canvas --------------------
+    let inMenu = true;
+    let stage = 1;
+    let substep = 1;
+    let completed = new Set();
+    let quizIdx = 0;
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 900, H = 440;
+
+    const menuCanvas = document.getElementById('menuRunnerCanvas');
+    const mCtx = menuCanvas.getContext('2d');
+    let mW = 900, mH = 260;
+
+    let items = [];
+    let dragItem = null;
+    let dragOffX = 0, dragOffY = 0;
+    let trails = [], ripples = [], sparks = [];
+
+    let pathPts = [];
+    let reachedCP = 0;
+    let s1DoneCount = 0;
+    let s5DoneCount = 0;
+
+    let s3AtCell = false, s3Dissociated = false, s3CellGlow = 0;
+    let s4Reacted = false, s4PassedPlasma = false, s4SplitDone = false;
+    let s6Phase = 1, s6IsOxy = false, s6LungFlash = 0, s6CellFlash = 0;
+
+    let vocabRound = 0, selZh = null, selEn = null;
+    let matchedVocab = new Set();
+    let toastTimer = null;
+
+    // -------------------- 5. 初始化與響應式 Canvas --------------------
+    function resizeAllCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mWrap = document.querySelector('.menu-runner-wrap');
+      if (mWrap && mWrap.clientWidth > 0 && mWrap.clientHeight > 0) {
+        mW = mWrap.clientWidth;
+        mH = mWrap.clientHeight;
+        menuCanvas.width = Math.round(mW * dpr);
+        menuCanvas.height = Math.round(mH * dpr);
+        mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const gWrap = document.getElementById('canvasSection');
+      if (gWrap && gWrap.clientWidth > 0 && gWrap.clientHeight > 0) {
+        W = gWrap.clientWidth;
+        H = gWrap.clientHeight;
+        canvas.width = Math.round(W * dpr);
+        canvas.height = Math.round(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+
+    window.onload = function () {
+      setMascot('happy');
+      syncAudioButtons();
+      resizeAllCanvases();
+      window.addEventListener('resize', () => {
+        resizeAllCanvases();
+        drawVocabLines();
+      });
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => resizeAllCanvases());
+        ro.observe(document.querySelector('.menu-runner-wrap'));
+        ro.observe(document.getElementById('canvasSection'));
+      }
+      initPointerEvents();
+      requestAnimationFrame(loop);
+    };
+
+    function showToast(msg, isOk = false) {
+      const el = document.getElementById('floatToast');
+      el.textContent = msg;
+      el.className = `float-toast show ${isOk ? 'ok' : ''}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+    }
+
+    function setPrompt(text, subText = '') {
+      document.getElementById('promptText').textContent = text;
+      const tag = document.getElementById('substepTag');
+      if (subText) {
+        tag.textContent = subText;
+        tag.classList.add('show');
+      } else {
+        tag.classList.remove('show');
+      }
+      speak(text);
+    }
+
+    function showModal(id) { document.getElementById(id).classList.add('show'); }
+    function hideModal(id) { document.getElementById(id).classList.remove('show'); }
+
+    function openMainMenu() {
+      playPop();
+      inMenu = true;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      hideModal('quizModal');
+      hideModal('victoryModal');
+      document.getElementById('gameScreen').classList.remove('active');
+      document.getElementById('menuScreen').classList.add('active');
+      setTimeout(resizeAllCanvases, 30);
+    }
+
+    function updatePills() {
+      for (let i = 1; i <= 7; i++) {
+        const p = document.getElementById(`pill-${i}`);
+        p.classList.remove('active', 'done');
+        if (completed.has(i)) p.classList.add('done');
+        if (i === stage) p.classList.add('active');
+      }
+    }
+
+    function updateCircStatusBar() {
+      const bar = document.getElementById('circStatusBar');
+      if (stage !== 6) {
+        bar.classList.remove('show');
+        return;
+      }
+      bar.classList.add('show');
+      const loopPill = document.getElementById('circLoopPill');
+      const bloodPill = document.getElementById('circBloodPill');
+      loopPill.textContent = s6Phase === 1 ? '🫁 肺循環' : '🏃 體循環';
+      loopPill.className = `circ-pill ${s6Phase === 1 ? 'pulmonary' : 'systemic'}`;
+      bloodPill.textContent = s6IsOxy ? '含氧血（鮮紅）' : '缺氧血（暗紅）';
+      bloodPill.className = `circ-pill ${s6IsOxy ? 'oxy' : 'deoxy'}`;
+    }
+
+    // -------------------- 6. 載入關卡 1–7 --------------------
+    function startStage(n) {
+      playPop();
+      inMenu = false;
+      stage = n;
+      substep = 1;
+      dragItem = null;
+      items = []; trails = []; ripples = []; sparks = [];
+      s1DoneCount = 0; s5DoneCount = 0;
+      s3AtCell = false; s3Dissociated = false; s3CellGlow = 0;
+      s4Reacted = false; s4PassedPlasma = false; s4SplitDone = false;
+      s6Phase = 1; s6IsOxy = false; s6LungFlash = 0; s6CellFlash = 0;
+
+      document.getElementById('menuScreen').classList.remove('active');
+      document.getElementById('gameScreen').classList.add('active');
+      hideModal('quizModal');
+      hideModal('victoryModal');
+      document.getElementById('successBanner').classList.remove('show');
+      document.getElementById('inlineChoices').classList.remove('show');
+      updatePills();
+      updateCircStatusBar();
+      setMascot('happy');
+
+      if (n === 7) {
+        document.getElementById('canvasSection').style.display = 'none';
+        document.getElementById('vocabArena').classList.add('show');
+        document.getElementById('stageBadge').textContent = '第 7 關';
+        document.getElementById('stageTitle').textContent = '中英詞彙配對';
+        setPrompt('點擊左右配對中英詞彙！');
+        loadVocabRound(0);
+        return;
+      }
+
+      document.getElementById('canvasSection').style.display = 'block';
+      document.getElementById('vocabArena').classList.remove('show');
+      resizeAllCanvases();
+
+      if (n === 1) setupStage1();
+      else if (n === 2) setupStage2();
+      else if (n === 3) setupStage3();
+      else if (n === 4) setupStage4_1();
+      else if (n === 5) setupStage5();
+      else if (n === 6) setupStage6_1();
+    }
+
+    // 關卡 1：吸氣入氣囊
+    function setupStage1() {
+      document.getElementById('stageBadge').textContent = '第 1 關';
+      document.getElementById('stageTitle').textContent = '吸氣入氣囊';
+      pathPts = [
+        { x: 0.42, y: 0.14 },
+        { x: 0.42, y: 0.34 },
+        { x: 0.46, y: 0.54 },
+        { x: 0.60, y: 0.68 },
+        { x: 0.76, y: 0.76 }
+      ];
+      spawnStage1Bubble();
+    }
+    function spawnStage1Bubble() {
+      reachedCP = 0;
+      setPrompt(`沿虛線拖 O₂ 到氣囊！(${s1DoneCount}/3)`, `進度 ${s1DoneCount}/3`);
+      items = [{
+        id: 'o2_s1', kind: 'O2', label: 'O₂',
+        x: 0.42, y: 0.14, homeX: 0.42, homeY: 0.14,
+        r: 28, color: '#00B4FF', stroke: '#FFFFFF', draggable: true
+      }];
+    }
+
+    // 關卡 2：氣囊薄水膜與微血管擴散（無 CO₂）
+    function setupStage2() {
+      document.getElementById('stageBadge').textContent = '第 2 關';
+      document.getElementById('stageTitle').textContent = '氣囊薄水膜';
+      substep = 1;
+      setPrompt('1. 拖 3 粒 O₂ 溶入薄水膜', '步驟 1/2');
+      items = [
+        { id: 'o2_a', kind: 'O2', label: 'O₂', x: 0.20, y: 0.34, homeX: 0.20, homeY: 0.34, r: 26, color: '#00B4FF', stroke: '#fff', state: 'air', draggable: true },
+        { id: 'o2_b', kind: 'O2', label: 'O₂', x: 0.24, y: 0.52, homeX: 0.24, homeY: 0.52, r: 26, color: '#00B4FF', stroke: '#fff', state: 'air', draggable: true },
+        { id: 'o2_c', kind: 'O2', label: 'O₂', x: 0.20, y: 0.70, homeX: 0.20, homeY: 0.70, r: 26, color: '#00B4FF', stroke: '#fff', state: 'air', draggable: true }
+      ];
+    }
+
+    // 關卡 3：氧合血紅蛋白與細胞擴散
+    function setupStage3() {
+      document.getElementById('stageBadge').textContent = '第 3 關';
+      document.getElementById('stageTitle').textContent = '細胞擴散';
+      substep = 1;
+      setPrompt('1. 拖 O₂ 入紅血球混合', '步驟 1/4');
+      items = [
+        { id: 'rbc3', kind: 'RBC', label: '紅血球', x: 0.34, y: 0.52, homeX: 0.34, homeY: 0.52, r: 54, color: '#881337', stroke: '#fff', draggable: false },
+        { id: 'o2_3', kind: 'O2', label: 'O₂', x: 0.14, y: 0.52, homeX: 0.14, homeY: 0.52, r: 28, color: '#00B4FF', stroke: '#fff', draggable: true }
+      ];
+    }
+
+    // 關卡 4：CO₂ 運輸與氣囊排出（6 小步）
+    function setupStage4_1() {
+      document.getElementById('stageBadge').textContent = '第 4 關';
+      document.getElementById('stageTitle').textContent = 'CO₂ 運輸';
+      substep = 1;
+      setPrompt('1. 拖 CO₂ 擴散入紅血球', '步驟 1/6');
+      items = [
+        { id: 'co2_4', kind: 'CO2', label: 'CO₂', x: 0.24, y: 0.52, homeX: 0.24, homeY: 0.52, r: 30, color: '#8B5CF6', stroke: '#fff', draggable: true }
+      ];
+    }
+    function setupStage4_2() {
+      substep = 2; items = [];
+      setPrompt('2. 選甚麼與 CO₂ 反應？', '步驟 2/6');
+      showInlineChoices('紅血球內：CO₂ ＋ ❓', [
+        { text: '水', ok: true },
+        { text: '氧氣', ok: false },
+        { text: '澱粉', ok: false }
+      ], () => setupStage4_3(), 3);
+    }
+    function setupStage4_3() {
+      substep = 3;
+      setPrompt('3. 反應後變成甚麼？', '步驟 3/6');
+      showInlineChoices('CO₂ ＋ 水 → ❓', [
+        { text: '碳酸氫鹽離子', ok: true },
+        { text: '氧合血紅蛋白', ok: false },
+        { text: '葡萄糖', ok: false }
+      ], () => {
+        s4Reacted = true;
+        spawnSparks(W * 0.5, H * 0.5, '#FB923C');
+        setTimeout(() => setupStage4_4(), 900);
+      }, 3);
+    }
+    function setupStage4_4() {
+      substep = 4; s4PassedPlasma = false;
+      setPrompt('4. 拖碳酸氫鹽離子經血漿到氣囊', '步驟 4/6');
+      items = [
+        { id: 'hco3_4', kind: 'HCO3', label: 'HCO₃⁻', x: 0.17, y: 0.52, homeX: 0.17, homeY: 0.52, r: 32, color: '#F97316', stroke: '#fff', draggable: true }
+      ];
+    }
+    function setupStage4_5() {
+      substep = 5; s4SplitDone = false;
+      setPrompt('5. 拖 HCO₃⁻ 入紅血球與 H⁺ 反應', '步驟 5/6');
+      items = [
+        { id: 'hco3_5', kind: 'HCO3', label: 'HCO₃⁻', x: 0.20, y: 0.52, homeX: 0.20, homeY: 0.52, r: 32, color: '#F97316', stroke: '#fff', draggable: true }
+      ];
+    }
+    function setupStage4_6() {
+      substep = 6;
+      setPrompt('6. 拖 CO₂ 入半圓氣囊呼出', '步驟 6/6');
+      items = [
+        { id: 'co2_6', kind: 'CO2', label: 'CO₂', x: 0.45, y: 0.46, homeX: 0.45, homeY: 0.46, r: 30, color: '#8B5CF6', stroke: '#fff', draggable: true }
+      ];
+    }
+
+    // 關卡 5：呼氣沿氣管排出
+    function setupStage5() {
+      document.getElementById('stageBadge').textContent = '第 5 關';
+      document.getElementById('stageTitle').textContent = '呼氣路徑';
+      pathPts = [
+        { x: 0.76, y: 0.76 },
+        { x: 0.60, y: 0.68 },
+        { x: 0.46, y: 0.54 },
+        { x: 0.42, y: 0.34 },
+        { x: 0.42, y: 0.14 }
+      ];
+      spawnStage5Bubble();
+    }
+    function spawnStage5Bubble() {
+      reachedCP = 0;
+      setPrompt('沿虛線拖 CO₂ 到氣管呼出！', '進度 0/1');
+      items = [{
+        id: 'co2_s5', kind: 'CO2', label: 'CO₂',
+        x: 0.76, y: 0.76, homeX: 0.76, homeY: 0.76,
+        r: 28, color: '#8B5CF6', stroke: '#FFFFFF', draggable: true
+      }];
+    }
+
+    // 關卡 6：肺循環與體循環
+    function setupStage6_1() {
+      document.getElementById('stageBadge').textContent = '第 6 關';
+      document.getElementById('stageTitle').textContent = '肺循環與體循環';
+      s6Phase = 1; s6IsOxy = false; reachedCP = 0;
+      updateCircStatusBar();
+      setPrompt('1. 肺循環：拖紅血球經肺部到左心房', '階段 1/2');
+      pathPts = [
+        { x: 0.43, y: 0.56 },
+        { x: 0.24, y: 0.34 },
+        { x: 0.50, y: 0.16 },
+        { x: 0.76, y: 0.34 },
+        { x: 0.57, y: 0.44 }
+      ];
+      items = [{
+        id: 'rbc_s6', kind: 'RBC6', label: '缺氧血',
+        x: pathPts[0].x, y: pathPts[0].y, homeX: pathPts[0].x, homeY: pathPts[0].y,
+        r: 28, color: '#6B21A8', stroke: '#FFFFFF', draggable: true
+      }];
+    }
+    function setupStage6_2() {
+      s6Phase = 2; s6IsOxy = true; reachedCP = 0;
+      updateCircStatusBar();
+      setPrompt('2. 體循環：拖紅血球經身體細胞到右心房', '階段 2/2');
+      pathPts = [
+        { x: 0.57, y: 0.56 },
+        { x: 0.76, y: 0.72 },
+        { x: 0.50, y: 0.86 },
+        { x: 0.24, y: 0.72 },
+        { x: 0.43, y: 0.44 }
+      ];
+      items = [{
+        id: 'rbc_s6', kind: 'RBC6', label: '含氧血',
+        x: pathPts[0].x, y: pathPts[0].y, homeX: pathPts[0].x, homeY: pathPts[0].y,
+        r: 28, color: '#EF4444', stroke: '#FFFFFF', draggable: true
+      }];
+    }
+
+    function showInlineChoices(question, opts, onCorrect, cols = 3, customWrongMsg = '唔啱，再揀！') {
+      const box = document.getElementById('inlineChoices');
+      document.getElementById('inlineQuestion').textContent = question;
+      const grid = document.getElementById('inlineGrid');
+      grid.className = `inline-grid ${cols === 2 ? 'cols-2' : (cols === 1 ? 'cols-1' : '')}`;
+      grid.innerHTML = '';
+      const list = cols === 1 ? opts : [...opts].sort(() => Math.random() - 0.5);
+      const colors = ['btn-sky', 'btn-amber', 'btn-coral', 'btn-mint'];
+
+      list.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = `btn-3d ${cols === 1 ? 'btn-mint' : colors[i % 4]} inline-card`;
+        btn.textContent = opt.text;
+        btn.onclick = () => {
+          if (opt.ok) {
+            playChime();
+            box.classList.remove('show');
+            setMascot('cheer');
+            onCorrect();
+          } else {
+            playBoing();
+            setMascot('surprised');
+            showToast(opt.wrongMsg || customWrongMsg);
+            btn.classList.remove('anim-shake');
+            void btn.offsetWidth;
+            btn.classList.add('anim-shake');
+          }
+        };
+        grid.appendChild(btn);
+      });
+      box.classList.add('show');
+    }
+
+    function triggerStageComplete() {
+      playChime();
+      setMascot('cheer');
+      document.getElementById('successBanner').classList.add('show');
+      launchConfetti();
+      setTimeout(() => {
+        document.getElementById('successBanner').classList.remove('show');
+        openQuiz(stage, 0);
+      }, 1250);
+    }
+
+    // -------------------- 7. Pointer Events 拖拉 --------------------
+    function initPointerEvents() {
+      const getPos = e => {
+        const rect = canvas.getBoundingClientRect();
+        return { px: e.clientX - rect.left, py: e.clientY - rect.top };
+      };
+
+      canvas.addEventListener('pointerdown', e => {
+        const pos = getPos(e);
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          if (!it.draggable) continue;
+          const ix = it.x * W, iy = it.y * H;
+          if (Math.hypot(pos.px - ix, pos.py - iy) <= Math.max(48, it.r + 18)) {
+            dragItem = it;
+            dragOffX = pos.px - ix;
+            dragOffY = pos.py - iy;
+            canvas.setPointerCapture(e.pointerId);
+            playPop();
+            break;
+          }
+        }
+      });
+
+      canvas.addEventListener('pointermove', e => {
+        if (!dragItem) return;
+        const pos = getPos(e);
+        const nx = Math.max(0.05, Math.min(0.95, (pos.px - dragOffX) / W));
+        const ny = Math.max(0.06, Math.min(0.94, (pos.py - dragOffY) / H));
+        dragItem.x = nx;
+        dragItem.y = ny;
+
+        if (Math.random() < 0.65) {
+          trails.push({ x: nx * W, y: ny * H, color: dragItem.color, r: 8, alpha: 0.75 });
+        }
+        if (stage === 1 || stage === 5 || stage === 6) validatePathDrag(dragItem);
+        if (stage === 4 && substep === 4 && nx > 0.32 && nx < 0.66) s4PassedPlasma = true;
+      });
+
+      const endDrag = () => {
+        if (!dragItem) return;
+        const it = dragItem;
+        dragItem = null;
+        handleDrop(it);
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    function validatePathDrag(it) {
+      const px = it.x * W, py = it.y * H;
+      const pA = pathPts[reachedCP];
+      const pB = pathPts[Math.min(pathPts.length - 1, reachedCP + 1)];
+      const dist = distToSegment(px, py, pA.x * W, pA.y * H, pB.x * W, pB.y * H);
+      const maxOff = stage === 6 ? 80 : 66;
+
+      if (dist > maxOff) {
+        playBoing();
+        setMascot('surprised');
+        showToast(stage === 6 ? '請沿血管路徑拖拉！' : '請沿虛線移動！');
+        it.x = pA.x; it.y = pA.y;
+        dragItem = null;
+        return;
+      }
+
+      if (reachedCP < pathPts.length - 1) {
+        const nextP = pathPts[reachedCP + 1];
+        if (Math.hypot(px - nextP.x * W, py - nextP.y * H) < 48) {
+          reachedCP++;
+          playPop();
+
+          if (stage === 6 && reachedCP === 2) {
+            if (s6Phase === 1) {
+              s6IsOxy = true; s6LungFlash = 1;
+              it.color = '#EF4444'; it.label = '含氧血';
+              updateCircStatusBar();
+              playChime();
+              spawnSparks(nextP.x * W, nextP.y * H, '#00B4FF');
+              showToast('吸取氧氣！變鮮紅含氧血！', true);
+            } else {
+              s6IsOxy = false; s6CellFlash = 1;
+              it.color = '#6B21A8'; it.label = '缺氧血';
+              updateCircStatusBar();
+              playChime();
+              spawnSparks(nextP.x * W, nextP.y * H, '#FFC933');
+              showToast('釋出氧氣！變暗紅缺氧血！', true);
+            }
+          }
+
+          if (reachedCP === pathPts.length - 1) {
+            it.x = nextP.x; it.y = nextP.y; it.draggable = false; dragItem = null;
+            if (stage === 1) {
+              s1DoneCount++;
+              spawnSparks(nextP.x * W, nextP.y * H, '#00B4FF');
+              if (s1DoneCount < 3) setTimeout(spawnStage1Bubble, 350);
+              else triggerStageComplete();
+            } else if (stage === 5) {
+              playWhoosh();
+              s5DoneCount++;
+              setPrompt('呼出成功！', '進度 1/1');
+              showToast('呼出成功！', true);
+              spawnSparks(nextP.x * W, nextP.y * H, '#8B5CF6');
+              triggerStageComplete();
+            } else if (stage === 6) {
+              if (s6Phase === 1) {
+                playChime();
+                showToast('完成肺循環！進入體循環！', true);
+                setTimeout(setupStage6_2, 1100);
+              } else {
+                triggerStageComplete();
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function distToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy;
+      if (len2 === 0) return Math.hypot(px - x1, py - y1);
+      let t = ((px - x1) * dx + (py - y1) * dy) / len2;
+      t = Math.max(0, Math.min(1, t));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function handleDrop(it) {
+      if (stage === 1 || stage === 5 || stage === 6) {
+        const cp = pathPts[reachedCP];
+        it.x = cp.x; it.y = cp.y;
+        return;
+      }
+
+      if (stage === 2) {
+        const cx = W * 0.16, cy = H * 0.52;
+        const R = Math.min(W * 0.34, H * 0.42);
+        const d = Math.hypot(it.x * W - cx, it.y * H - cy);
+
+        if (it.state === 'air') {
+          if (d >= R - 34 && d <= R + 26 && it.x * W > cx) {
+            playSplash();
+            it.state = 'water'; it.color = '#38BDF8';
+            it.homeX = it.x; it.homeY = it.y;
+            ripples.push({ x: it.x * W, y: it.y * H, r: 10, alpha: 0.9 });
+            showToast('已溶於水膜！💧', true);
+            if (items.every(b => b.state === 'water')) {
+              substep = 2;
+              setPrompt('2. 拖 3 粒 O₂ 擴散入微血管', '步驟 2/2');
+            }
+          } else if (d > R + 26) {
+            playBoing(); setMascot('surprised'); showToast('先溶於薄水膜！');
+            it.x = it.homeX; it.y = it.homeY;
+          } else {
+            it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (it.state === 'water') {
+          if (substep === 2 && d > R + 28 && it.x * W > cx) {
+            playPop(); it.state = 'blood'; it.draggable = false;
+            spawnSparks(it.x * W, it.y * H, '#00B4FF');
+            if (items.every(b => b.state === 'blood')) triggerStageComplete();
+          } else {
+            if (substep === 1) showToast('先把其餘 O₂ 溶入薄水膜！');
+            it.x = it.homeX; it.y = it.homeY;
+          }
+        }
+        return;
+      }
+
+      if (stage === 3) {
+        if (substep === 1 && it.kind === 'O2') {
+          const rbc = items.find(i => i.kind === 'RBC');
+          if (Math.hypot((it.x - rbc.x) * W, (it.y - rbc.y) * H) < 80) {
+            playChime();
+            items = [rbc];
+            spawnSparks(rbc.x * W, rbc.y * H, '#00B4FF');
+            setPrompt('選擇結合後的名稱！', '步驟 1/4');
+            showInlineChoices('氧 ＋ 紅血球 ＝ ？', [
+              { text: '氧合血紅蛋白', ok: true },
+              { text: '碳酸氫鹽離子', ok: false },
+              { text: '脫氧血紅蛋白', ok: false }
+            ], () => {
+              rbc.color = '#EF4444'; rbc.label = '氧合血紅蛋白'; rbc.draggable = true;
+              substep = 2;
+              setPrompt('2. 拖紅血球到身體細胞旁 ➡️', '步驟 2/4');
+            }, 3);
+          } else {
+            playBoing(); it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (substep === 2 && it.kind === 'RBC') {
+          if (it.x > 0.52) {
+            it.x = 0.56; it.y = 0.52; it.draggable = false;
+            s3AtCell = true; substep = 3;
+            setPrompt('3. 臨近身體細胞，哪裏氧濃度較低？', '步驟 3/4');
+            showInlineChoices('臨近身體細胞，哪裏的氧濃度較低？', [
+              { text: '身體細胞', ok: true },
+              { text: '紅血球', ok: false, wrongMsg: '紅血球載滿氧，濃度較高！再揀！' }
+            ], () => {
+              s3Dissociated = true;
+              it.color = '#6B21A8'; it.label = '血紅蛋白';
+              spawnSparks(it.x * W, it.y * H, '#00B4FF');
+              showToast('氧合血紅蛋白 → 血紅蛋白 ＋ 氧', true);
+              substep = 4;
+              setPrompt('4. 拖 3 粒氧擴散到身體細胞！', '步驟 4/4');
+              items.push(
+                { id: 'o2_r1', kind: 'O2_REL', label: 'O₂', x: 0.54, y: 0.38, homeX: 0.54, homeY: 0.38, r: 24, color: '#00B4FF', stroke: '#fff', done: false, draggable: true },
+                { id: 'o2_r2', kind: 'O2_REL', label: 'O₂', x: 0.58, y: 0.52, homeX: 0.58, homeY: 0.52, r: 24, color: '#00B4FF', stroke: '#fff', done: false, draggable: true },
+                { id: 'o2_r3', kind: 'O2_REL', label: 'O₂', x: 0.54, y: 0.66, homeX: 0.54, homeY: 0.66, r: 24, color: '#00B4FF', stroke: '#fff', done: false, draggable: true }
+              );
+            }, 2);
+          } else {
+            playBoing(); showToast('拉到右邊「身體細胞」旁！');
+            it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (substep === 4 && it.kind === 'O2_REL') {
+          if (it.x > 0.73) {
+            playChime(); it.done = true; it.draggable = false; s3CellGlow = 1;
+            spawnSparks(it.x * W, it.y * H, '#FDE047');
+            if (items.filter(x => x.kind === 'O2_REL').every(x => x.done)) triggerStageComplete();
+          } else {
+            playBoing(); it.x = it.homeX; it.y = it.homeY;
+          }
+        }
+        return;
+      }
+
+      if (stage === 4) {
+        if (substep === 1) {
+          if (it.x > 0.56) {
+            playPop(); spawnSparks(W * 0.72, H * 0.52, '#8B5CF6'); setupStage4_2();
+          } else {
+            playBoing(); it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (substep === 4) {
+          if (it.x > 0.68 && s4PassedPlasma) {
+            playPop(); spawnSparks(it.x * W, it.y * H, '#F97316'); setupStage4_5();
+          } else {
+            playBoing(); showToast('經黃色血漿拖到氣囊旁！');
+            it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (substep === 5) {
+          if (Math.hypot((it.x - 0.48) * W, (it.y - 0.52) * H) < 80) {
+            playPop();
+            it.x = 0.48; it.y = 0.52; it.draggable = false;
+            showInlineChoices('HCO₃⁻ ＋ H⁺ 反應後生成甚麼？', [
+              { text: '✨ 確認生成：二氧化碳 ＋ 水', ok: true }
+            ], () => {
+              s4SplitDone = true; items = [];
+              spawnSparks(W * 0.48, H * 0.52, '#10B981');
+              showToast('HCO₃⁻ ＋ H⁺ → CO₂ ＋ 水', true);
+              setTimeout(() => setupStage4_6(), 700);
+            }, 1);
+          } else {
+            playBoing(); it.x = it.homeX; it.y = it.homeY;
+          }
+        } else if (substep === 6) {
+          if (it.x > 0.72) {
+            playWhoosh(); it.draggable = false; triggerStageComplete();
+          } else {
+            playBoing(); showToast('拖入右邊「半圓氣囊」！');
+            it.x = it.homeX; it.y = it.homeY;
+          }
+        }
+      }
+    }
+
+    function spawnSparks(x, y, color) {
+      for (let i = 0; i < 14; i++) {
+        const a = (Math.PI * 2 * i) / 14;
+        sparks.push({ x, y, vx: Math.cos(a) * 3.8, vy: Math.sin(a) * 3.8, color, alpha: 1 });
+      }
+    }
+
+    // -------------------- 8. 60fps 動畫與繪圖引擎 --------------------
+    function loop(time) {
+      if (inMenu) {
+        drawMenuRunnerAnimation(time);
+      } else if (stage <= 6) {
+        ctx.clearRect(0, 0, W, H);
+        if (stage === 1 || stage === 5) drawAirwayStage(time);
+        else if (stage === 2) drawStage2(time);
+        else if (stage === 3) drawStage3(time);
+        else if (stage === 4) drawStage4(time);
+        else if (stage === 6) drawStage6(time);
+        drawFX();
+        drawItems(time);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function drawMiniPill(c, x, y, text, bg, fg, fSize = 15) {
+      c.save();
+      c.font = `900 ${fSize}px sans-serif`;
+      const tw = c.measureText(text).width;
+      const pw = tw + 20, ph = fSize + 14;
+      c.fillStyle = bg; c.strokeStyle = '#fff'; c.lineWidth = 2.5;
+      c.beginPath(); c.roundRect(x - pw / 2, y - ph / 2, pw, ph, ph / 2); c.fill(); c.stroke();
+      c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(text, x, y + 1);
+      c.restore();
+    }
+
+    // 主畫面 60fps 動畫卡通跑步喘氣封面
+    function drawMenuRunnerAnimation(time) {
+      mCtx.clearRect(0, 0, mW, mH);
+      const t = time * 0.001;
+
+      const skyGrad = mCtx.createLinearGradient(0, 0, 0, mH * 0.66);
+      skyGrad.addColorStop(0, '#38BDF8');
+      skyGrad.addColorStop(1, '#E0F2FE');
+      mCtx.fillStyle = skyGrad;
+      mCtx.fillRect(0, 0, mW, mH * 0.66);
+
+      // 太陽
+      const sunX = mW * 0.88, sunY = mH * 0.22;
+      mCtx.save();
+      mCtx.translate(sunX, sunY);
+      mCtx.rotate(t * 0.4);
+      mCtx.strokeStyle = '#FDE047'; mCtx.lineWidth = 4; mCtx.lineCap = 'round';
+      for (let i = 0; i < 10; i++) {
+        const a = (Math.PI * 2 * i) / 10;
+        mCtx.beginPath();
+        mCtx.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
+        mCtx.lineTo(Math.cos(a) * 31, Math.sin(a) * 31);
+        mCtx.stroke();
+      }
+      mCtx.fillStyle = '#FACC15';
+      mCtx.beginPath(); mCtx.arc(0, 0, 17, 0, Math.PI * 2); mCtx.fill();
+      mCtx.restore();
+
+      // 白雲
+      for (let i = 0; i < 3; i++) {
+        const cx = ((mW + 140) - ((t * (26 + i * 10) + i * 260) % (mW + 160)));
+        const cy = mH * (0.16 + (i % 2) * 0.12);
+        mCtx.fillStyle = 'rgba(255,255,255,0.92)';
+        mCtx.beginPath();
+        mCtx.arc(cx, cy, 15, 0, Math.PI * 2);
+        mCtx.arc(cx + 15, cy - 6, 19, 0, Math.PI * 2);
+        mCtx.arc(cx + 32, cy, 14, 0, Math.PI * 2);
+        mCtx.fill();
+      }
+
+      // 綠色山丘
+      mCtx.fillStyle = '#4ADE80';
+      mCtx.beginPath();
+      mCtx.moveTo(0, mH * 0.68);
+      for (let x = 0; x <= mW + 40; x += 40) {
+        mCtx.lineTo(x, mH * 0.56 + Math.sin((x + t * 55) * 0.012) * 14);
+      }
+      mCtx.lineTo(mW, mH * 0.68);
+      mCtx.closePath();
+      mCtx.fill();
+
+      // 紅色跑道
+      const trackTop = mH * 0.66;
+      mCtx.fillStyle = '#FB7185';
+      mCtx.fillRect(0, trackTop, mW, mH - trackTop);
+      mCtx.fillStyle = '#FFFFFF';
+      mCtx.fillRect(0, trackTop, mW, 5);
+      mCtx.fillRect(0, mH - 9, mW, 4);
+
+      const dashSpacing = 70;
+      const dashOff = (t * 220) % dashSpacing;
+      mCtx.fillStyle = 'rgba(255,255,255,0.85)';
+      for (let x = -dashOff; x < mW + dashSpacing; x += dashSpacing) {
+        mCtx.beginPath();
+        mCtx.roundRect(x, trackTop + (mH - trackTop) * 0.48, 34, 6, 3);
+        mCtx.fill();
+      }
+
+      // 速度線
+      mCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+      mCtx.lineWidth = 3; mCtx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        const lx = mW - ((t * 360 + i * 190) % (mW + 120));
+        const ly = mH * (0.28 + i * 0.11);
+        mCtx.beginPath(); mCtx.moveTo(lx, ly); mCtx.lineTo(lx + 42, ly); mCtx.stroke();
+      }
+
+      // 卡通跑步角色
+      const runCycle = t * 11.5;
+      const breathCycle = t * 4.2;
+      const breathIn = Math.sin(breathCycle) > 0;
+      const chestExpand = Math.sin(breathCycle) * 3.5;
+      const scale = Math.max(0.85, Math.min(1.25, mH / 235));
+
+      const rx = mW * 0.44;
+      const groundY = mH * 0.86;
+      const bounce = Math.abs(Math.sin(runCycle)) * 12 * scale;
+      const ry = groundY - 46 * scale - bounce;
+
+      mCtx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      mCtx.beginPath();
+      mCtx.ellipse(rx, groundY + 4, (34 - bounce * 0.35) * scale, 8 * scale, 0, 0, Math.PI * 2);
+      mCtx.fill();
+
+      const legA = Math.sin(runCycle) * 0.85;
+      const legB = Math.sin(runCycle + Math.PI) * 0.85;
+      const armA = Math.sin(runCycle + Math.PI) * 0.8;
+      const armB = Math.sin(runCycle) * 0.8;
+
+      function drawLeg(angle, dark) {
+        mCtx.save();
+        mCtx.translate(rx - 2 * scale, ry + 14 * scale);
+        mCtx.scale(scale, scale);
+        mCtx.rotate(angle);
+        mCtx.strokeStyle = dark ? '#1E3A8A' : '#2563EB';
+        mCtx.lineWidth = 13; mCtx.lineCap = 'round';
+        mCtx.beginPath(); mCtx.moveTo(0, 0); mCtx.lineTo(4, 18); mCtx.lineTo(-4, 34); mCtx.stroke();
+        mCtx.fillStyle = dark ? '#D97706' : '#FACC15';
+        mCtx.strokeStyle = '#0F172A'; mCtx.lineWidth = 2.5;
+        mCtx.beginPath(); mCtx.roundRect(-8, 30, 24, 11, 5); mCtx.fill(); mCtx.stroke();
+        mCtx.restore();
+      }
+
+      function drawArm(angle, dark) {
+        mCtx.save();
+        mCtx.translate(rx + 2 * scale, ry - 12 * scale);
+        mCtx.scale(scale, scale);
+        mCtx.rotate(angle);
+        mCtx.strokeStyle = dark ? '#FDBA74' : '#FED7AA';
+        mCtx.lineWidth = 11; mCtx.lineCap = 'round';
+        mCtx.beginPath(); mCtx.moveTo(0, 0); mCtx.lineTo(14, 14); mCtx.lineTo(24, 6); mCtx.stroke();
+        mCtx.restore();
+      }
+
+      drawLeg(legB, true);
+      drawArm(armB, true);
+
+      mCtx.save();
+      mCtx.translate(rx, ry);
+      mCtx.scale(scale, scale);
+      mCtx.rotate(0.18);
+      mCtx.fillStyle = '#00B4FF'; mCtx.strokeStyle = '#0284C7'; mCtx.lineWidth = 3.5;
+      mCtx.beginPath(); mCtx.roundRect(-16 - chestExpand * 0.3, -24, 32 + chestExpand, 42, 14); mCtx.fill(); mCtx.stroke();
+      mCtx.fillStyle = '#FACC15';
+      mCtx.fillRect(-14, -8, 28 + chestExpand * 0.7, 7);
+      mCtx.restore();
+
+      drawLeg(legA, false);
+      drawArm(armA, false);
+
+      const hx = rx + 10 * scale;
+      const hy = ry - 44 * scale;
+      mCtx.save();
+      mCtx.translate(hx, hy);
+      mCtx.scale(scale, scale);
+
+      mCtx.fillStyle = '#1E293B';
+      mCtx.beginPath(); mCtx.arc(-4, -6, 22, 0, Math.PI * 2); mCtx.fill();
+      mCtx.beginPath(); mCtx.ellipse(-22, -8 + Math.sin(runCycle) * 3, 12, 6, -0.3, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.fillStyle = '#FED7AA'; mCtx.strokeStyle = '#0F172A'; mCtx.lineWidth = 3;
+      mCtx.beginPath(); mCtx.arc(2, 0, 20, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+
+      mCtx.fillStyle = '#FF4D6D';
+      mCtx.beginPath(); mCtx.roundRect(-18, -16, 38, 9, 4); mCtx.fill();
+      mCtx.strokeStyle = '#FF4D6D'; mCtx.lineWidth = 5; mCtx.lineCap = 'round';
+      mCtx.beginPath(); mCtx.moveTo(-18, -12); mCtx.quadraticCurveTo(-30, -14 + Math.sin(runCycle) * 5, -38, -8); mCtx.stroke();
+
+      mCtx.fillStyle = '#0F172A';
+      mCtx.beginPath(); mCtx.arc(10, -2, 3.2, 0, Math.PI * 2); mCtx.fill();
+      mCtx.fillStyle = '#FB7185'; mCtx.globalAlpha = 0.65;
+      mCtx.beginPath(); mCtx.ellipse(7, 6, 5.5, 3.5, 0, 0, Math.PI * 2); mCtx.fill();
+      mCtx.globalAlpha = 1;
+
+      const mouthR = 5.5 + Math.abs(Math.sin(breathCycle)) * 4;
+      mCtx.fillStyle = '#991B1B'; mCtx.strokeStyle = '#0F172A'; mCtx.lineWidth = 2.5;
+      mCtx.beginPath(); mCtx.ellipse(15, 8, mouthR * 0.75, mouthR, 0, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+      mCtx.restore();
+
+      // 汗珠
+      for (let i = 0; i < 3; i++) {
+        const sp = (t * 2.2 + i * 0.33) % 1;
+        const sx = hx - (12 + sp * 36) * scale;
+        const sy = hy - (14 + Math.sin(sp * Math.PI) * 18 - sp * 20) * scale;
+        mCtx.save();
+        mCtx.globalAlpha = 1 - sp;
+        mCtx.fillStyle = '#38BDF8';
+        mCtx.beginPath(); mCtx.arc(sx, sy, 4.6 * scale, 0, Math.PI * 2); mCtx.fill();
+        mCtx.restore();
+      }
+
+      // 吸氣 O₂ / 呼氣 CO₂ 喘氣氣泡
+      const mouthX = hx + 22 * scale;
+      const mouthY = hy + 8 * scale;
+      if (breathIn) {
+        for (let i = 0; i < 3; i++) {
+          const p = (t * 2.1 + i * 0.33) % 1;
+          const ox = mouthX + 100 * scale * (1 - p);
+          const oy = mouthY - 10 * scale + (i - 1) * 18 * scale * (1 - p);
+          mCtx.save();
+          mCtx.globalAlpha = Math.sin(p * Math.PI);
+          mCtx.fillStyle = '#00B4FF'; mCtx.strokeStyle = '#FFFFFF'; mCtx.lineWidth = 2.5;
+          mCtx.beginPath(); mCtx.arc(ox, oy, 14 * scale, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+          mCtx.fillStyle = '#FFFFFF'; mCtx.font = `900 ${Math.round(11 * scale)}px sans-serif`;
+          mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
+          mCtx.fillText('O₂', ox, oy + 1);
+          mCtx.restore();
+        }
+        drawMiniPill(mCtx, mouthX + 68 * scale, mouthY - 38 * scale, '哈... 吸 O₂!', '#00B4FF', '#FFFFFF', Math.round(16 * scale));
+      } else {
+        for (let i = 0; i < 3; i++) {
+          const p = (t * 2.1 + i * 0.33) % 1;
+          const cx = mouthX + (18 + p * 95) * scale;
+          const cy = mouthY - p * 18 * scale + (i - 1) * 13 * scale;
+          mCtx.save();
+          mCtx.globalAlpha = (1 - p) * 0.95;
+          mCtx.fillStyle = i === 1 ? '#8B5CF6' : '#FFFFFF';
+          mCtx.strokeStyle = i === 1 ? '#FFFFFF' : '#CBD5E1'; mCtx.lineWidth = 2.5;
+          mCtx.beginPath(); mCtx.arc(cx, cy, (11 + p * 8) * scale, 0, Math.PI * 2); mCtx.fill(); mCtx.stroke();
+          if (i === 1) {
+            mCtx.fillStyle = '#FFFFFF'; mCtx.font = `900 ${Math.round(10 * scale)}px sans-serif`;
+            mCtx.textAlign = 'center'; mCtx.textBaseline = 'middle';
+            mCtx.fillText('CO₂', cx, cy + 1);
+          }
+          mCtx.restore();
+        }
+        drawMiniPill(mCtx, mouthX + 72 * scale, mouthY - 38 * scale, '呼... 排 CO₂!', '#8B5CF6', '#FFFFFF', Math.round(16 * scale));
+      }
+    }
+
+    function drawPillLabel(x, y, text, bg = '#FFFFFF', fg = '#0F172A', fSize = 19) {
+      ctx.save();
+      ctx.font = `900 ${fSize}px sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 22, ph = fSize + 14;
+      ctx.fillStyle = bg; ctx.strokeStyle = '#0F172A'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, ph / 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    function drawAirwayStage(time) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#E0F7FF');
+      grad.addColorStop(1, '#FFF1F2');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      ctx.strokeStyle = '#FB7185'; ctx.fillStyle = '#FECDD3'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(W * 0.36, H * 0.04, W * 0.12, H * 0.44, 18); ctx.fill(); ctx.stroke();
+
+      ctx.lineCap = 'round'; ctx.strokeStyle = '#FECDD3'; ctx.lineWidth = 46;
+      ctx.beginPath(); ctx.moveTo(W * 0.42, H * 0.44); ctx.quadraticCurveTo(W * 0.45, H * 0.65, W * 0.72, H * 0.74); ctx.stroke();
+
+      ctx.fillStyle = '#FF7EB3'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5;
+      [{ x: 0.76, y: 0.75, r: 58 }, { x: 0.68, y: 0.80, r: 42 }, { x: 0.84, y: 0.78, r: 40 }].forEach(c => {
+        ctx.beginPath(); ctx.arc(W * c.x, H * c.y, c.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+
+      ctx.save();
+      ctx.strokeStyle = stage === 1 ? '#00B4FF' : '#8B5CF6';
+      ctx.lineWidth = 8; ctx.setLineDash([14, 12]); ctx.lineDashOffset = -(time * 0.05);
+      ctx.beginPath();
+      pathPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x * W, p.y * H) : ctx.lineTo(p.x * W, p.y * H));
+      ctx.stroke(); ctx.setLineDash([]);
+
+      pathPts.forEach((p, i) => {
+        ctx.fillStyle = i <= reachedCP ? '#10B981' : '#FFFFFF';
+        ctx.strokeStyle = stage === 1 ? '#0284C7' : '#6D28D9'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+
+      drawPillLabel(W * 0.22, H * 0.16, '氣管');
+      drawPillLabel(W * 0.76, H * 0.56, '氣囊', '#FF7EB3', '#FFFFFF');
+    }
+
+    function drawStage2() {
+      ctx.fillStyle = '#FFF7ED'; ctx.fillRect(0, 0, W, H);
+      const cx = W * 0.16, cy = H * 0.52;
+      const R = Math.min(W * 0.34, H * 0.42);
+
+      ctx.strokeStyle = '#FF4D5A'; ctx.lineWidth = 76;
+      ctx.beginPath(); ctx.arc(cx, cy, R + 54, -Math.PI * 0.48, Math.PI * 0.48); ctx.stroke();
+
+      ctx.fillStyle = '#FFB3D1'; ctx.strokeStyle = '#FF5C77'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI * 0.5, Math.PI * 0.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.arc(cx, cy, R - 8, -Math.PI * 0.47, Math.PI * 0.47); ctx.stroke();
+
+      drawPillLabel(W * 0.24, H * 0.18, '半圓氣囊', '#FF7EB3', '#FFFFFF');
+      drawPillLabel(cx + R * 0.78, H * 0.15, '薄水膜 💧', '#38BDF8', '#FFFFFF');
+      drawPillLabel(cx + R + 78, H * 0.52, '微血管', '#FF4D5A', '#FFFFFF');
+    }
+
+    function drawStage3() {
+      ctx.fillStyle = '#FFE4E6'; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#FDA4AF'; ctx.fillRect(0, H * 0.14, W * 0.70, H * 0.72);
+      ctx.strokeStyle = '#E11D48'; ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.14); ctx.lineTo(W * 0.70, H * 0.14);
+      ctx.moveTo(0, H * 0.86); ctx.lineTo(W * 0.70, H * 0.86);
+      ctx.stroke();
+
+      if (s3CellGlow > 0) s3CellGlow = Math.max(0, s3CellGlow - 0.02);
+      ctx.fillStyle = s3CellGlow > 0.2 ? '#FEF08A' : '#FFD166';
+      ctx.strokeStyle = s3CellGlow > 0.2 ? '#F59E0B' : '#D97706';
+      ctx.lineWidth = s3CellGlow > 0.2 ? 9 : 5;
+      ctx.beginPath(); ctx.roundRect(W * 0.73, H * 0.16, W * 0.24, H * 0.68, 28); ctx.fill(); ctx.stroke();
+
+      drawPillLabel(W * 0.85, H * 0.26, '身體細胞', '#FFC933', '#0F172A');
+      if (s3AtCell) {
+        drawPillLabel(W * 0.56, H * 0.22, s3Dissociated ? '已分解釋氧！' : '氧濃度：高 🔵🔵🔵', '#0284C7', '#FFFFFF', 17);
+        drawPillLabel(W * 0.85, H * 0.74, '氧濃度：低', '#FEF3C7', '#92400E', 17);
+      }
+    }
+
+    function drawStage4() {
+      ctx.fillStyle = '#F8FAFC'; ctx.fillRect(0, 0, W, H);
+      if (substep === 1) {
+        ctx.fillStyle = '#FFD166'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(W * 0.06, H * 0.2, W * 0.34, H * 0.6, 30); ctx.fill(); ctx.stroke();
+        drawPillLabel(W * 0.23, H * 0.28, '身體細胞', '#FFC933', '#0F172A');
+
+        ctx.fillStyle = '#FF4D6D'; ctx.strokeStyle = '#BE123C';
+        ctx.beginPath(); ctx.arc(W * 0.72, H * 0.52, 85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPillLabel(W * 0.72, H * 0.52, '紅血球', '#FFFFFF', '#BE123C');
+      } else if (substep === 2 || substep === 3) {
+        ctx.fillStyle = '#FF4D6D'; ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, 130, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FFFFFF'; ctx.font = '900 28px sans-serif'; ctx.textAlign = 'center';
+        if (substep === 2) ctx.fillText('紅血球內：CO₂ ＋ ❓', W * 0.5, H * 0.5);
+        else if (!s4Reacted) ctx.fillText('CO₂ ＋ 水 → ❓', W * 0.5, H * 0.5);
+        else ctx.fillText('✨ 碳酸氫鹽離子 (HCO₃⁻)', W * 0.5, H * 0.5);
+      } else if (substep === 4) {
+        ctx.fillStyle = '#FEF08A'; ctx.fillRect(W * 0.28, H * 0.14, W * 0.44, H * 0.72);
+        drawPillLabel(W * 0.5, H * 0.22, '血漿（運輸）➡️', '#FACC15', '#0F172A');
+
+        ctx.fillStyle = '#FF4D6D';
+        ctx.beginPath(); ctx.arc(W * 0.17, H * 0.52, 62, 0, Math.PI * 2); ctx.fill();
+        drawPillLabel(W * 0.17, H * 0.80, '紅血球', '#FF4D6D', '#FFFFFF');
+
+        ctx.fillStyle = '#FFB3D1'; ctx.strokeStyle = '#FF5C77'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(W * 0.96, H * 0.52, H * 0.36, Math.PI * 0.5, Math.PI * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        drawPillLabel(W * 0.82, H * 0.52, '半圓氣囊', '#FF7EB3', '#FFFFFF');
+      } else if (substep === 5 || substep === 6) {
+        ctx.fillStyle = '#FEF08A'; ctx.fillRect(0, 0, W * 0.3, H);
+        drawPillLabel(W * 0.15, H * 0.18, '血漿', '#FACC15', '#0F172A');
+
+        ctx.fillStyle = '#FF4D6D'; ctx.strokeStyle = '#BE123C'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(W * 0.48, H * 0.52, 84, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPillLabel(W * 0.48, H * 0.84, '紅血球', '#FF4D6D', '#FFFFFF');
+
+        if (substep === 5 && !s4SplitDone) {
+          ctx.fillStyle = '#10B981'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(W * 0.48, H * 0.52, 32, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('H⁺', W * 0.48, H * 0.52);
+        } else if (substep === 6) {
+          ctx.fillStyle = '#38BDF8'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(W * 0.50, H * 0.65, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#FFFFFF'; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('水', W * 0.50, H * 0.65);
+        }
+
+        ctx.fillStyle = '#FFB3D1'; ctx.strokeStyle = '#FF5C77'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(W * 0.98, H * 0.52, H * 0.4, Math.PI * 0.5, Math.PI * 1.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        drawPillLabel(W * 0.82, H * 0.52, '半圓氣囊', '#FF7EB3', '#FFFFFF');
+      }
+    }
+
+    function drawStage6(time) {
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, '#EFF6FF');
+      grad.addColorStop(0.5, '#FFF1F2');
+      grad.addColorStop(1, '#FEFCE8');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      ctx.lineWidth = 30; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(W * 0.43, H * 0.56); ctx.lineTo(W * 0.24, H * 0.34); ctx.lineTo(W * 0.50, H * 0.16);
+      ctx.lineTo(W * 0.76, H * 0.34); ctx.lineTo(W * 0.57, H * 0.44); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(W * 0.57, H * 0.56); ctx.lineTo(W * 0.76, H * 0.72); ctx.lineTo(W * 0.50, H * 0.86);
+      ctx.lineTo(W * 0.24, H * 0.72); ctx.lineTo(W * 0.43, H * 0.44); ctx.stroke();
+
+      if (s6LungFlash > 0) s6LungFlash = Math.max(0, s6LungFlash - 0.025);
+      ctx.fillStyle = s6LungFlash > 0.2 ? '#7DD3FC' : '#FFB3D1';
+      ctx.strokeStyle = '#FF5C77'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(W * 0.33, H * 0.07, W * 0.34, H * 0.17, 26); ctx.fill(); ctx.stroke();
+      drawPillLabel(W * 0.50, H * 0.16, '🫁 肺部微血管 (氣囊)', '#FF5C77', '#FFFFFF', 17);
+
+      if (s6CellFlash > 0) s6CellFlash = Math.max(0, s6CellFlash - 0.025);
+      ctx.fillStyle = s6CellFlash > 0.2 ? '#FEF08A' : '#FFD166';
+      ctx.strokeStyle = '#D97706'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(W * 0.33, H * 0.77, W * 0.34, H * 0.17, 26); ctx.fill(); ctx.stroke();
+      drawPillLabel(W * 0.50, H * 0.86, '🏃 身體細胞微血管', '#FFC933', '#0F172A', 17);
+
+      const hx = W * 0.37, hy = H * 0.36, hw = W * 0.26, hh = H * 0.28;
+      ctx.fillStyle = '#FFE4E6'; ctx.strokeStyle = '#E11D48'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(hx, hy, hw, hh, 20); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#FB7185'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(hx + hw / 2, hy); ctx.lineTo(hx + hw / 2, hy + hh);
+      ctx.moveTo(hx, hy + hh / 2); ctx.lineTo(hx + hw, hy + hh / 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#881337'; ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('右心房', hx + hw * 0.25, hy + hh * 0.25);
+      ctx.fillText('左心房', hx + hw * 0.75, hy + hh * 0.25);
+      ctx.fillText('右心室', hx + hw * 0.25, hy + hh * 0.75);
+      ctx.fillText('左心室', hx + hw * 0.75, hy + hh * 0.75);
+
+      drawPillLabel(W * 0.14, H * 0.32, '肺動脈', '#EDE9FE', '#5B21B6', 15);
+      drawPillLabel(W * 0.86, H * 0.32, '肺靜脈', '#FEE2E2', '#B91C1C', 15);
+      drawPillLabel(W * 0.86, H * 0.72, '主動脈', '#FEE2E2', '#B91C1C', 15);
+      drawPillLabel(W * 0.14, H * 0.72, '大靜脈', '#EDE9FE', '#5B21B6', 15);
+
+      ctx.save();
+      ctx.strokeStyle = s6Phase === 1 ? '#6366F1' : '#EF4444';
+      ctx.lineWidth = 7; ctx.setLineDash([12, 10]); ctx.lineDashOffset = -(time * 0.05);
+      ctx.beginPath();
+      pathPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x * W, p.y * H) : ctx.lineTo(p.x * W, p.y * H));
+      ctx.stroke(); ctx.setLineDash([]);
+
+      pathPts.forEach((p, i) => {
+        ctx.fillStyle = i <= reachedCP ? '#10B981' : '#FFFFFF';
+        ctx.strokeStyle = s6Phase === 1 ? '#4338CA' : '#B91C1C'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawFX() {
+      trails.forEach(t => {
+        t.alpha -= 0.05; t.r *= 0.94;
+        if (t.alpha > 0) {
+          ctx.fillStyle = t.color; ctx.globalAlpha = t.alpha;
+          ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      trails = trails.filter(t => t.alpha > 0);
+
+      ripples.forEach(rp => {
+        rp.r += 2.2; rp.alpha -= 0.03;
+        if (rp.alpha > 0) {
+          ctx.strokeStyle = '#38BDF8'; ctx.globalAlpha = rp.alpha; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+        }
+      });
+      ripples = ripples.filter(rp => rp.alpha > 0);
+
+      sparks.forEach(s => {
+        s.x += s.vx; s.y += s.vy; s.alpha -= 0.04;
+        if (s.alpha > 0) {
+          ctx.fillStyle = s.color; ctx.globalAlpha = s.alpha;
+          ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+      sparks = sparks.filter(s => s.alpha > 0);
+      ctx.globalAlpha = 1;
+    }
+
+    function drawItems(time) {
+      items.forEach(it => {
+        const ix = it.x * W;
+        const iy = it.y * H + (dragItem === it ? 0 : Math.sin(time * 0.005 + it.x * 10) * 3);
+        const r = dragItem === it ? it.r * 1.12 : it.r;
+
+        ctx.save();
+        if (it.draggable) {
+          ctx.strokeStyle = dragItem === it ? '#FACC15' : 'rgba(255,255,255,0.85)';
+          ctx.lineWidth = dragItem === it ? 7 : 4;
+          ctx.beginPath(); ctx.arc(ix, iy, r + 6, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        ctx.fillStyle = it.color; ctx.strokeStyle = it.stroke; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(ix, iy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `900 ${it.label.length > 4 ? 16 : (it.label.length > 2 ? 17 : 21)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(it.label, ix, iy + 1);
+        ctx.restore();
+      });
+    }
+
+    // -------------------- 9. 過關小問答（每關 2 題） --------------------
+    function openQuiz(stageNum, idx) {
+      quizIdx = idx;
+      const qObj = QUIZZES[stageNum][idx];
+      document.getElementById('quizCounter').textContent = `${idx + 1} / 2`;
+      document.getElementById('quizQText').textContent = qObj.q;
+
+      const fb = document.getElementById('quizFb');
+      fb.classList.remove('show', 'ok', 'warn');
+      document.getElementById('quizNextBtn').style.display = 'none';
+
+      const wrap = document.getElementById('quizOpts');
+      wrap.innerHTML = '';
+      const shuffled = [...qObj.opts].sort(() => Math.random() - 0.5);
+      const letters = ['A', 'B', 'C'];
+      const styles = ['btn-sky', 'btn-amber', 'btn-coral'];
+
+      shuffled.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = `btn-3d ${styles[i]} quiz-opt`;
+        btn.innerHTML = `<span class="quiz-letter">${letters[i]}</span><span>${opt.t}</span>`;
+        btn.onclick = () => {
+          if (opt.ok) {
+            playChime();
+            document.querySelectorAll('#quizOpts button').forEach(b => b.disabled = true);
+            fb.textContent = `🌟 答對了！${qObj.exp}`;
+            fb.className = 'quiz-fb show ok anim-pop';
+            const nextBtn = document.getElementById('quizNextBtn');
+            nextBtn.textContent = idx === 0 ? '下一題 ➡️' : (stageNum < 6 ? '前往下一關 🚀' : '進入中英詞彙配對 🔤');
+            nextBtn.style.display = 'inline-flex';
+          } else {
+            playBoing();
+            fb.textContent = '唔啱，再揀！';
+            fb.className = 'quiz-fb show warn';
+            btn.classList.remove('anim-shake');
+            void btn.offsetWidth;
+            btn.classList.add('anim-shake');
+          }
+        };
+        wrap.appendChild(btn);
+      });
+
+      showModal('quizModal');
+      speak(qObj.q);
+    }
+
+    function nextQuizStep() {
+      playPop();
+      if (quizIdx === 0) {
+        openQuiz(stage, 1);
+      } else {
+        completed.add(stage);
+        hideModal('quizModal');
+        startStage(stage + 1);
+      }
+    }
+
+    // -------------------- 10. 第 7 關：10 題中英詞彙配對 --------------------
+    function loadVocabRound(rIdx) {
+      vocabRound = rIdx;
+      selZh = null; selEn = null;
+      matchedVocab.clear();
+
+      const pairs = VOCAB_ROUNDS[rIdx];
+      document.getElementById('vocabRoundBadge').textContent = `回合 ${rIdx + 1} / 2`;
+      document.getElementById('vocabCountBadge').textContent = `已配對 0 / 5`;
+
+      const left = document.getElementById('vocabLeft');
+      const right = document.getElementById('vocabRight');
+      left.innerHTML = ''; right.innerHTML = '';
+      document.getElementById('vocabSvg').innerHTML = '';
+
+      pairs.forEach(p => {
+        const b = document.createElement('button');
+        b.id = `vz-${p.id}`;
+        b.className = 'btn-3d btn-sky vocab-card';
+        b.textContent = p.zh;
+        b.onclick = () => pickVocab('zh', p.id);
+        left.appendChild(b);
+      });
+
+      [...pairs].sort(() => Math.random() - 0.5).forEach(p => {
+        const b = document.createElement('button');
+        b.id = `ve-${p.id}`;
+        b.className = 'btn-3d btn-amber vocab-card';
+        b.textContent = p.en;
+        b.onclick = () => pickVocab('en', p.id);
+        right.appendChild(b);
+      });
+    }
+
+    function pickVocab(side, id) {
+      if (matchedVocab.has(id)) return;
+      playPop();
+
+      if (side === 'zh') {
+        if (selZh) document.getElementById(`vz-${selZh}`)?.classList.remove('selected');
+        selZh = id;
+        document.getElementById(`vz-${id}`).classList.add('selected');
+      } else {
+        if (selEn) document.getElementById(`ve-${selEn}`)?.classList.remove('selected');
+        selEn = id;
+        document.getElementById(`ve-${id}`).classList.add('selected');
+      }
+
+      if (selZh && selEn) {
+        const bZh = document.getElementById(`vz-${selZh}`);
+        const bEn = document.getElementById(`ve-${selEn}`);
+        if (selZh === selEn) {
+          playChime();
+          matchedVocab.add(selZh);
+          bZh.classList.remove('selected'); bZh.classList.add('matched'); bZh.disabled = true;
+          bEn.classList.remove('selected'); bEn.classList.add('matched'); bEn.disabled = true;
+          selZh = null; selEn = null;
+          document.getElementById('vocabCountBadge').textContent = `已配對 ${matchedVocab.size} / 5`;
+          drawVocabLines();
+
+          if (matchedVocab.size === 5) {
+            launchConfetti();
+            if (vocabRound === 0) {
+              setTimeout(() => loadVocabRound(1), 1000);
+            } else {
+              completed.add(7);
+              updatePills();
+              setTimeout(() => {
+                playFanfare();
+                showModal('victoryModal');
+                launchConfetti();
+              }, 900);
+            }
+          }
+        } else {
+          playBoing();
+          bZh.classList.remove('selected', 'anim-shake');
+          bEn.classList.remove('selected', 'anim-shake');
+          void bZh.offsetWidth;
+          bZh.classList.add('anim-shake');
+          bEn.classList.add('anim-shake');
+          selZh = null; selEn = null;
+        }
+      }
+    }
+
+    function drawVocabLines() {
+      const svg = document.getElementById('vocabSvg');
+      const board = document.getElementById('vocabBoard');
+      if (!svg || !board || stage !== 7) return;
+      const bRect = board.getBoundingClientRect();
+      svg.innerHTML = '';
+
+      matchedVocab.forEach(id => {
+        const lEl = document.getElementById(`vz-${id}`);
+        const rEl = document.getElementById(`ve-${id}`);
+        if (!lEl || !rEl) return;
+        const lr = lEl.getBoundingClientRect();
+        const rr = rEl.getBoundingClientRect();
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', lr.right - bRect.left);
+        line.setAttribute('y1', lr.top + lr.height / 2 - bRect.top);
+        line.setAttribute('x2', rr.left - bRect.left);
+        line.setAttribute('y2', rr.top + rr.height / 2 - bRect.top);
+        line.setAttribute('stroke', '#10B981');
+        line.setAttribute('stroke-width', '6');
+        line.setAttribute('stroke-linecap', 'round');
+        svg.appendChild(line);
+      });
+    }
+
+    // -------------------- 11. 彩色紙屑慶祝動畫 --------------------
+    function launchConfetti() {
+      const c = document.getElementById('confettiCanvas');
+      const cc = c.getContext('2d');
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      const cols = ['#FF5C77', '#FFC933', '#10B981', '#00B4FF', '#8B5CF6'];
+      const pcs = Array.from({ length: 70 }, () => ({
+        x: Math.random() * c.width,
+        y: -20 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3.5 + Math.random() * 4.5,
+        s: 9 + Math.random() * 8,
+        col: cols[Math.floor(Math.random() * cols.length)],
+        r: Math.random() * 360
+      }));
+      let f = 0;
+      function draw() {
+        cc.clearRect(0, 0, c.width, c.height);
+        pcs.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.r += 5;
+          cc.save();
+          cc.translate(p.x, p.y);
+          cc.rotate(p.r * Math.PI / 180);
+          cc.fillStyle = p.col;
+          cc.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          cc.restore();
+        });
+        if (++f < 140) requestAnimationFrame(draw);
+        else cc.clearRect(0, 0, c.width, c.height);
+      }
+      requestAnimationFrame(draw);
+    }
+  </script>
+</body>
+</html>
